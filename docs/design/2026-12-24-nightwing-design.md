@@ -1,6 +1,6 @@
 # Nightwing design
 
-Status: approved by Tony Bark on 2026-12-24. Phases 1 and 2 are built.
+Status: approved by Tony Bark on 2026-12-24. Phases 1 to 3 are built.
 
 Nightwing runs Lua inside Swift programs. A program gives a script some functions, keeps the script loaded, and calls it when something happens. A script that fails, loops forever, or uses too much memory gives a Swift error, and the program goes on.
 
@@ -45,8 +45,6 @@ Tony Bark chose beside the city.
 
 ## The API
 
-Names are a first draft.
-
 ```swift
 import Nightwing
 
@@ -58,16 +56,17 @@ try lua.register("city.set_funds") { (amount: Int) in
     try orders.queue(.setFunds(amount))
 }
 
+try lua.set("memory", to: saved)
 try lua.run(source, name: "relief-fund")
-if lua.hasFunction("on_disaster") {
+if try lua.hasFunction("on_disaster") {
     try lua.call("on_disaster", "Fire")
 }
 
-let memory: LuaValue = try lua.value(of: "memory")
+let memory = try lua.value(of: "memory")
 ```
 
 ```lua
-memory = { bailouts = 0 }
+memory = memory or { bailouts = 0 }
 
 function on_disaster(name)
   if name == "Fire" and city.funds() < 1000 then
@@ -78,9 +77,10 @@ end
 ```
 
 - **`Lua`** is one separate script world. A program makes one for each mod, so mods can't touch each other. It isn't `Sendable`: it belongs to whichever actor made it.
-- **`register`** takes a Swift closure. A dotted name puts it in a table. Wrong arguments give the script an error naming the function and the argument. An error the closure throws becomes a Lua error, which a script can catch with `pcall`.
-- **`LuaValue`** is `nil`, a Boolean, an integer, a number, a string, or a table of those. It's a copy, and it's `Codable`, so a program can save it. Functions, tables that contain themselves, keys that aren't strings or integers, and tables nested too deep are refused with an error saying where they are.
-- **`LuaError`** says what went wrong: a syntax error, a script error, too many steps, out of memory, or a value that couldn't be converted. Script errors carry the mod's name, the line, and a traceback.
+- **`register`** takes a Swift closure. A dotted name puts it in a table. Wrong arguments give the script an error naming the function and the argument. An error the closure throws becomes a Lua error, which a script can catch with `pcall`. Arguments left over are ignored, and one left out is `nil`, which an optional takes.
+- **`call`** returns the first value the function does. **`value(of:)`** and **`set`** copy values out and in, by the same dotted names, and pass by any metatables a script made.
+- **`LuaValue`** is `nil`, a Boolean, an integer, a number, a string, or a table of those. It's a copy, and it's `Codable`, so a program can save it. Functions, tables that contain themselves, keys that aren't strings or integers, tables more than 50 deep, and copies bigger than the memory limit are refused with an error saying where they are. Each value is saved under the name of its type, such as `{"integer": 5}`, so whole numbers come back as they were. A test holds the format still.
+- **`LuaError`** says what went wrong: a syntax error, a script error, too many steps, out of memory, a function that isn't there, or a name or value that can't be used. Script errors carry the mod's name, the line, and a traceback.
 - **Strings** are bytes in Lua. Text that isn't valid UTF-8 is refused, never quietly repaired.
 - **Raw access** is a separate `CLua` product, for whoever needs all of Lua. Nightwing's promises don't cover calls made through it.
 
@@ -103,9 +103,9 @@ end
 | `table.concat`, `insert`, `remove`, `sort`, and `unpack` refuse tables with `__len` | A made-up length can keep a loop in C going almost forever |
 | Table and text functions, and searches, count toward the limit by the size of what they work on | They run in C, where a bad pattern can take hours |
 
-The step limit counts work: Lua's instructions, and the memory, text, and tables that C code goes through. Some single instructions can be slow too, such as comparing two huge strings, so steps that take over a microsecond each are charged by the processor time they took. A run of a million steps is usually some milliseconds, and about a second at the most. The program's own Swift functions aren't counted.
+The step limit counts work: Lua's instructions, and the memory, text, and tables that C code goes through. Some single instructions can be slow too, such as comparing two huge strings, so a run also has a limit on processor time: a microsecond for each step it's allowed, and at least a quarter of a second. A run of a million steps is usually some milliseconds, and about a second at the most. The program's own Swift functions aren't counted.
 
-Calls through C can go 50 deep, where Lua allows 200. Swift's concurrency threads have a 512 KB stack on macOS, and 200 overflows it, which is a crash. It limits functions called back from C, such as `gsub`'s and `pcall`'s, and how deeply a script's code can be nested, including `..` in one expression. Lua functions calling each other aren't affected.
+Calls through C can go 50 deep, where Lua allows 200. Swift's concurrency threads have a 512 KB stack on macOS, and 200 overflows it, which is a crash. It limits functions called back from C, such as `gsub`'s and `pcall`'s, and how deeply a script's code can be nested, including `..` in one expression. Lua functions calling each other aren't affected. The program and its scripts can call each other 10 deep, as each time through Swift takes more of the stack.
 
 ### What was tried
 

@@ -82,17 +82,26 @@ static void raise_spent(lua_State *L) {
 static void on_count(lua_State *L, lua_Debug *activation) {
     (void)activation;
     NWLua *lua = nw_of(L);
-    uint64_t steps = (uint64_t)interval(lua);
-    // Comparing two long texts is one instruction, however long they are, so slow ones go by time.
+    // Comparing two long texts is one instruction, however long they are, so time counts as well.
     uint64_t now = thread_time();
-    uint64_t by_time = now > lua->counted_at ? (now - lua->counted_at) / NW_NANOSECONDS_PER_STEP : 0;
+    uint64_t passed = now > lua->counted_at ? now - lua->counted_at : 0;
     lua->counted_at = now;
-    if (!take(lua, by_time > steps ? by_time : steps)) raise_spent(L);
+    if (passed < lua->time_left) {
+        lua->time_left -= passed;
+    } else {
+        spend_all(lua);
+    }
+    if (!take(lua, (uint64_t)interval(lua))) raise_spent(L);
     watch(lua);
 }
 
 void nw_start_steps(NWLua *lua) {
     lua->steps_left = lua->step_limit;
+    lua->time_left = NW_LEAST_NANOSECONDS;
+    if (lua->step_limit > NW_LEAST_NANOSECONDS / NW_NANOSECONDS_PER_STEP) {
+        bool fits = lua->step_limit < UINT64_MAX / NW_NANOSECONDS_PER_STEP;
+        lua->time_left = fits ? lua->step_limit * NW_NANOSECONDS_PER_STEP : UINT64_MAX;
+    }
     lua->is_spent = false;
     lua->spent_message[0] = '\0';
     nw_skip_time(lua);
@@ -101,6 +110,10 @@ void nw_start_steps(NWLua *lua) {
 
 void nw_stop_steps(NWLua *lua) {
     lua_sethook(lua->L, NULL, 0, 0);
+}
+
+bool nw_spend(NWLua *lua, size_t bytes) {
+    return lua->depth == 0 || take(lua, bytes / NW_BYTES_PER_STEP);
 }
 
 void nw_charge(lua_State *L, uint64_t steps) {

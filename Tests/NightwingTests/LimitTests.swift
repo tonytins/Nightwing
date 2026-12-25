@@ -59,6 +59,9 @@ private let recursions = [
     Hostile("nesting", "assert(load(('('):rep(1e4)))"),
     Hostile("metamethod", "local t t = setmetatable({}, {__add = function() return t + t end}) return t + t"),
     Hostile("print", "print()"),
+    Hostile("the program and back", "function f() again() end f()"),
+    Hostile("the program and back, then gsub", "local function g() return (('x'):gsub('x', g)) end function f() pcall(again) g() end f()"),
+    Hostile("the program and back, in gsub", "function f() return (('x'):gsub('x', function() again() end)) end f()"),
 ]
 
 private let smallStack = 384 << 10
@@ -141,6 +144,7 @@ struct LimitTests {
                 do {
                     let lua = try Lua()
                     lua.onPrint = { _ in try? lua.run("print()", name: "inner") }
+                    try lua.register("again") { try lua.call("f") }
                     defer { lua.onPrint = nil }
                     try lua.run(script.source, name: "test")
                     continuation.resume(returning: nil)

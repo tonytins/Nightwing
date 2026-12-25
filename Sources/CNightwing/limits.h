@@ -14,7 +14,8 @@ struct NWLua {
     size_t memory_limit;
     uint64_t step_limit;
     uint64_t steps_left;
-    // The thread's processor time, in nanoseconds, when steps were last counted.
+    // Processor time, in nanoseconds: what's left of the run's, and the thread's when last counted.
+    uint64_t time_left;
     uint64_t counted_at;
     // How many runs are under way, one inside another.
     int depth;
@@ -22,11 +23,13 @@ struct NWLua {
     // Where the steps ran out, kept here because there may be no memory for a string.
     char spent_message[LUA_IDSIZE + 64];
     NWPrint print;
-    void *print_context;
+    NWCall call;
+    void *context;
 };
 
-// The longest a step may take before it costs more than one. Most take a few nanoseconds.
-enum { NW_NANOSECONDS_PER_STEP = 1000 };
+// The processor time a run may take: this much for each step it has, where most take a few
+// nanoseconds, and never less than the least, so a computer's hiccup doesn't stop a good script.
+enum { NW_NANOSECONDS_PER_STEP = 1000, NW_LEAST_NANOSECONDS = 250000000 };
 
 // Text and memory are cheaper to go through than instructions are to run: this many bytes a step.
 enum { NW_BYTES_PER_STEP = 16 };

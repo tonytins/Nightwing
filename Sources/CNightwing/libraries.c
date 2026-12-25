@@ -116,10 +116,8 @@ static int prints(lua_State *L) {
     luaL_pushresult(&line);
     size_t length;
     const char *text = lua_tolstring(L, -1, &length);
-    if (lua->print != NULL) {
-        lua->print(lua->print_context, text, length);
-        nw_skip_time(lua);
-    }
+    lua->print(lua->context, text, length);
+    nw_skip_time(lua);
     return 0;
 }
 

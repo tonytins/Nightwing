@@ -30,9 +30,10 @@ void nw_close(NWLua *lua) {
     free(lua);
 }
 
-void nw_set_print(NWLua *lua, NWPrint print, void *context) {
+void nw_set_program(NWLua *lua, NWPrint print, NWCall call, void *context) {
     lua->print = print;
-    lua->print_context = context;
+    lua->call = call;
+    lua->context = context;
 }
 
 // Adds a traceback to an error, while what led to it is still on the stack.
@@ -49,8 +50,7 @@ static int describe(lua_State *L) {
     return 1;
 }
 
-static NWStatus status_of(const NWLua *lua, int result) {
-    if (lua->is_spent) return NWStatusSteps;
+static NWStatus status_of(int result) {
     switch (result) {
     case LUA_OK: return NWStatusOK;
     case LUA_ERRSYNTAX: return NWStatusSyntax;
@@ -60,23 +60,30 @@ static NWStatus status_of(const NWLua *lua, int result) {
 }
 
 NWStatus nw_run(NWLua *lua, const char *source, size_t length, const char *name) {
-    lua_State *L = lua->L;
-    // Inside another run, this is only the part of the stack that belongs to the function calling.
-    lua_settop(L, 0);
-    lua_pushcfunction(L, describe);
-    NWLua *previous = nw_set_running(lua);
-    if (lua->depth == 0) lua->is_spent = false;
+    nw_clear(lua);
     // "t" refuses compiled Lua, which can crash the interpreter when it's malformed.
-    int result = luaL_loadbufferx(L, source, length, name, "t");
-    if (result == LUA_OK) {
-        if (lua->depth == 0) nw_start_steps(lua);
-        lua->depth++;
-        result = lua_pcall(L, 0, 0, 1);
-        lua->depth--;
-        if (lua->depth == 0) nw_stop_steps(lua);
-    }
+    int result = luaL_loadbufferx(lua->L, source, length, name, "t");
+    return result == LUA_OK ? nw_call(lua, 0) : status_of(result);
+}
+
+NWStatus nw_call(NWLua *lua, int arguments) {
+    lua_State *L = lua->L;
+    int function = lua_gettop(L) - arguments;
+    lua_pushcfunction(L, describe);
+    lua_insert(L, function);
+    NWLua *previous = nw_set_running(lua);
+    if (lua->depth == 0) nw_start_steps(lua);
+    lua->depth++;
+    int result = lua_pcall(L, arguments, 1, function);
+    lua->depth--;
+    if (lua->depth == 0) nw_stop_steps(lua);
     nw_set_running(previous);
-    return status_of(lua, result);
+    lua_remove(L, function);
+    return lua->is_spent ? NWStatusSteps : status_of(result);
+}
+
+int nw_depth(NWLua *lua) {
+    return lua->depth;
 }
 
 const char *nw_message(NWLua *lua, size_t *length) {
