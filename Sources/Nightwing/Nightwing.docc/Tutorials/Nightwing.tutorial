@@ -1,0 +1,29 @@
+@Tutorials(name: "Nightwing") {
+    @Intro(title: "Give a Town Its Mods") {
+        Start from an empty folder, and finish with a town that scripts live beside: they hear what happens, do
+        something about it, and remember it the next time.
+    }
+
+    @Chapter(name: "A Script Beside a Program") {
+        Run a script, let it do something, and keep what it learned.
+
+        @Image(source: "beside", alt: "A program calls a script's on_disaster function, and the script calls the program's town.set_funds.")
+
+        @TutorialReference(tutorial: "doc:Run-a-Script")
+        @TutorialReference(tutorial: "doc:Answer-What-Happens")
+        @TutorialReference(tutorial: "doc:Remember-and-Recover")
+    }
+
+    @Resources {
+        Where to go once the town has its mods.
+
+        @Documentation(destination: "https://github.com/tonytins/Nightwing/tree/main/Sources/Nightwing/Nightwing.docc") {
+            The guides, and every type. The finished town is in the `Example` folder of the package.
+
+            - <doc:Giving-Scripts-Functions>
+            - <doc:Keeping-a-Scripts-Memory>
+            - <doc:When-a-Script-Fails>
+            - <doc:What-Scripts-Can-Use>
+        }
+    }
+}

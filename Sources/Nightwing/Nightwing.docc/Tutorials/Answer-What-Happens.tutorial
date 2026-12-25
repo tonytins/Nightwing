@@ -1,0 +1,89 @@
+@Tutorial(time: 10) {
+    @Intro(title: "Answer What Happens") {
+        Let the relief fund see the town's money, hear of a disaster, and do something about it.
+    }
+
+    @Section(title: "Give the script something to do") {
+        @ContentAndMedia {
+            A script can only do what the program gives it. ``Lua/register(_:_:)-(_,(Argument)->Result)`` gives it a
+            Swift function, and a name with a dot puts the function in a table.
+
+            @Image(source: "beside", alt: "A program calls a script's on_disaster function, and the script calls the program's town.set_funds.")
+        }
+
+        @Steps {
+            @Step {
+                Give the mod the town, and register two functions before the script runs.
+
+                Nightwing checks a script's arguments against the closure's types. Asking for `"lots"` is an error in
+                the script, and never reaches the town. This won't build until the next step.
+
+                @Code(name: "Mod.swift", file: "answer-01-mod.swift", previousFile: "run-06-mod.swift")
+            }
+
+            @Step {
+                Hand the town over where the mod is made.
+
+                @Code(name: "main.swift", file: "answer-02-main.swift", previousFile: "run-07-main.swift")
+            }
+        }
+    }
+
+    @Section(title: "Tell it what happened") {
+        @ContentAndMedia {
+            The script stays loaded after it runs, so the program can call its functions whenever something happens.
+        }
+
+        @Steps {
+            @Step {
+                Have the script say what it does about a disaster.
+
+                @Code(name: "relief-fund.lua", file: "answer-03-relief-fund.lua", previousFile: "run-05-relief-fund.lua")
+            }
+
+            @Step {
+                Call that function, if the script has one.
+
+                A mod shouldn't have to answer everything. ``Lua/hasFunction(_:)`` is how it leaves something out.
+
+                @Code(name: "Mod.swift", file: "answer-04-mod.swift", previousFile: "answer-01-mod.swift")
+            }
+
+            @Step {
+                Tell every mod when disaster strikes, and run the town.
+
+                The fire in month 5 leaves $600, and the relief fund brings it to $5000. It sits out the flood, which the
+                town can afford.
+
+                @Code(name: "main.swift", file: "answer-05-main.swift", previousFile: "answer-02-main.swift")
+            }
+        }
+    }
+
+    @Section(title: "Take no for an answer") {
+        @ContentAndMedia {
+            What a Swift function throws becomes an error in the script. The script can catch it, or let it reach the
+            program.
+        }
+
+        @Steps {
+            @Step {
+                Get greedy, and run the town.
+
+                It prints `relief-fund went wrong: relief-fund.lua:5: funds go from 0 to 10000`, and the year goes on.
+                The words after the line number are the description of the error that `setFunds(_:)` threw.
+
+                @Code(name: "relief-fund.lua", file: "answer-06-relief-fund.lua", previousFile: "answer-03-relief-fund.lua")
+            }
+
+            @Step {
+                Have the script ask again for less when it's refused.
+
+                `pcall` is Lua's way to catch an error. It returns whether the call worked, and what went wrong if it
+                didn't.
+
+                @Code(name: "relief-fund.lua", file: "answer-07-relief-fund.lua", previousFile: "answer-06-relief-fund.lua")
+            }
+        }
+    }
+}

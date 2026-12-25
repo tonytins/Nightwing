@@ -1,0 +1,76 @@
+@Tutorial(time: 15) {
+    @Intro(title: "Remember and Recover") {
+        Save what a mod remembers, and keep the town going when another mod has a mistake in it.
+    }
+
+    @Section(title: "Keep a mod's memory") {
+        @ContentAndMedia {
+            A script's values last as long as its ``Lua``. To keep some for longer, agree on a global for them, and save
+            a copy. This town calls it `memory`.
+        }
+
+        @Steps {
+            @Step {
+                Count the grants in `memory`.
+
+                `memory or { grants = 0 }` uses what's there already, and starts from zero when nothing is.
+
+                @Code(name: "relief-fund.lua", file: "remember-01-relief-fund.lua", previousFile: "answer-07-relief-fund.lua")
+            }
+
+            @Step {
+                Set `memory` before the script runs, and copy it out when it's asked for.
+
+                ``Lua/value(of:)`` returns a ``LuaValue``. It's a copy, so nothing the script does later changes it.
+
+                @Code(name: "Mod.swift", file: "remember-02-mod.swift", previousFile: "answer-04-mod.swift")
+            }
+
+            @Step {
+                Add `Memories.swift`, which keeps them in a file. ``LuaValue`` is `Codable`.
+
+                @Code(name: "Memories.swift", file: "remember-03-memories.swift")
+            }
+
+            @Step {
+                Read the file before the mods start, and save it after the year ends. Run the town twice.
+
+                The second time, it starts with `Grants so far: 1`.
+
+                @Code(name: "main.swift", file: "remember-04-main.swift", previousFile: "answer-05-main.swift")
+            }
+        }
+    }
+
+    @Section(title: "Survive a bad mod") {
+        @ContentAndMedia {
+            Somebody will write a loop that never ends. Every run and call has a limit on its work, and going over it is an
+            error like any other.
+        }
+
+        @Steps {
+            @Step {
+                Add `gossip.lua` in `Mods`. It forgets to count, so it never stops.
+
+                @Code(name: "gossip.lua", file: "remember-05-gossip.lua")
+            }
+
+            @Step {
+                Start both mods, and run the town.
+
+                `gossip went wrong: gossip.lua:3: too many steps`, twice, and the relief fund still does its work.
+
+                @Code(name: "main.swift", file: "remember-06-main.swift", previousFile: "remember-04-main.swift")
+            }
+
+            @Step {
+                Put away a mod that goes wrong, so it's only told off once.
+
+                It isn't saved either. A script that was stopped may have left its values half changed, so what it had
+                last time is safer.
+
+                @Code(name: "main.swift", file: "remember-07-main.swift", previousFile: "remember-06-main.swift")
+            }
+        }
+    }
+}

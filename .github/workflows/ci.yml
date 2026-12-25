@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.3-noble
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift build
+      - run: swift test
+
+  macos:
+    # Its default Xcode has Swift 6.3.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift build
+      - run: swift test

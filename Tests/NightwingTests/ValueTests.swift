@@ -42,6 +42,11 @@ func `what can't be copied is refused, and says where it is`(source: String, exp
     #expect(try lua.value(of: "none") == .nil)
 }
 
+@Test func `prints as a script would write it`() {
+    let value: LuaValue = ["bailouts": 1, 2: "two \"2\"", "list": [0.5, .nil], "on": true]
+    #expect("\(value)" == #"{[2] = "two \"2\"", bailouts = 1, list = {[1] = 0.5, [2] = nil}, on = true}"#)
+}
+
 @Test func `tables may be as deep one way as the other`() throws {
     var value: LuaValue = 1
     for _ in 1...LuaValue.maxDepth { value = [value] }

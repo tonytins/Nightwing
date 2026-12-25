@@ -1,0 +1,87 @@
+@Tutorial(time: 10) {
+    @Intro(title: "Run a Script") {
+        Make a small town that runs in the terminal, and start a script beside it.
+
+        You need Swift 6.3 or later, and on a Mac, macOS 15 or later. You don't need to know Lua.
+    }
+
+    @Section(title: "Make the town") {
+        @ContentAndMedia {
+            The town spends money every month, and every fifth month brings a disaster. It knows nothing about
+            scripts.
+        }
+
+        @Steps {
+            @Step {
+                Make a folder for the package, with one inside for its mods.
+
+                @Code(name: "Terminal", file: "run-01-terminal.sh")
+            }
+
+            @Step {
+                Add `Package.swift`. Lua comes with Nightwing, so there's nothing else to install.
+
+                @Code(name: "Package.swift", file: "run-02-package.swift")
+            }
+
+            @Step {
+                Add `Town.swift` in `Sources/Town`.
+
+                `setFunds(_:)` refuses what the town can't have. That will matter once a script is asking.
+
+                @Code(name: "Town.swift", file: "run-03-town.swift")
+            }
+
+            @Step {
+                Add `main.swift` beside it, and run it with `swift run`.
+
+                The town goes a year, through a fire and a flood, and nobody helps.
+
+                @Code(name: "main.swift", file: "run-04-main.swift")
+            }
+        }
+    }
+
+    @Section(title: "Start a script") {
+        @ContentAndMedia {
+            Each mod gets a ``Lua`` of its own, so two mods can't touch each other's values or use up each other's
+            memory.
+        }
+
+        @Steps {
+            @Step {
+                Add `relief-fund.lua` in `Mods`.
+
+                @Code(name: "relief-fund.lua", file: "run-05-relief-fund.lua")
+            }
+
+            @Step {
+                Add `Mod.swift` in `Sources/Town`.
+
+                A script's `print` goes to ``Lua/onPrint``. The name given to ``Lua/run(_:name:)`` is what errors call
+                the script.
+
+                @Code(name: "Mod.swift", file: "run-06-mod.swift")
+            }
+
+            @Step {
+                Start the mod before the year begins, and run the town again.
+
+                The first line is `[relief-fund] The relief fund is open.` The script is read each time, so you can
+                change it without building anything.
+
+                @Code(name: "main.swift", file: "run-07-main.swift", previousFile: "run-04-main.swift")
+            }
+
+            @Step {
+                Take the last quotation mark out of the script, and run it once more.
+
+                The town still has its year, and the error says where to look:
+                `The relief fund didn't start: relief-fund.lua:1: unfinished string near '"The relief fund is open.)'`.
+                Put the mark back before going on.
+
+                @Code(name: "relief-fund.lua", file: "run-05-relief-fund.lua")
+            }
+        }
+    }
+}

@@ -1,6 +1,6 @@
 # Nightwing design
 
-Status: approved by Tony Bark on 2026-12-24. Phases 1 to 3 are built.
+Status: approved by Tony Bark on 2026-12-24. All four phases are built. The [documentation](../../Sources/Nightwing/Nightwing.docc) says how it works now; this is why.
 
 Nightwing runs Lua inside Swift programs. A program gives a script some functions, keeps the script loaded, and calls it when something happens. A script that fails, loops forever, or uses too much memory gives a Swift error, and the program goes on.
 
@@ -111,6 +111,8 @@ Calls through C can go 50 deep, where Lua allows 200. Swift's concurrency thread
 
 A throwaway C program ran Lua 5.5.1 on an Apple silicon Mac on 2026-12-24. With plain limits, five of thirteen hostile scripts ran until they were killed: `xpcall`, `__gc`, a pattern, `table.move`, and `table.insert`. With the changes above, all of them stopped, the slowest in 182 ms, as did three more written against the changes, and an ordinary script still gave the right answer.
 
+A trial against `citylimits-core` on 2026-12-24 ran a script beside a city for three years. It read the city, used the `funds` cheat, and was told of refusals, and a second city given the same commands, with no Lua, matched in money, rating, and taxes. That was a scratch program, and isn't part of CityLimits.
+
 Not tried yet: real mods. The list covers the ways found so far, and isn't a proof that no others exist.
 
 Phase 2 turned up more, all now tests:
@@ -125,12 +127,12 @@ Counting pattern steps works by compiling Lua's `lstrlib.c`, unmodified, with on
 - `CLua`: Lua 5.5.1, unmodified, in a folder of its own, without `lua.c` and `luac.c`.
 - `CNightwing`: the protected calls, limits, and library changes above.
 - `Nightwing`: the Swift API.
-- `Example`: a small program with a script that reacts to events.
+- `Example`: the town that the tutorials make, with two mods.
 - `LUA_VERSION` and `scripts/update-lua.sh`: fetch a release, check it against a SHA-256, and replace the folder. Lua releases rarely, so it's run by hand.
 
 Updates within 5.5 are routine. A move to 5.6 could break mods, so it's a release of its own.
 
-No dependencies besides Lua, which is under the MIT license. Its notice ships with the source.
+Lua is under the MIT license, and its notice ships with the source. The only package dependency is swift-docc-plugin, which builds the documentation and is no part of the library.
 
 ## CityLimits
 

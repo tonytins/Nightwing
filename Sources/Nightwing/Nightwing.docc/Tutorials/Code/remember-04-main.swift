@@ -1,0 +1,41 @@
+import Foundation
+
+let town = Town()
+
+// Going on without them would save over them.
+guard var memories = try? Memories() else {
+    print("memories.json can't be read. Fix it, or delete it to start again.")
+    exit(1)
+}
+
+var mods: [Mod] = []
+do {
+    let file = URL(filePath: "Mods/relief-fund.lua")
+    mods.append(try Mod(contentsOf: file, town: town, memory: memories.byMod["relief-fund"] ?? .nil))
+} catch {
+    print("The relief fund didn't start: \(error)")
+}
+
+for _ in 1...12 {
+    let disaster = town.runMonth()
+    print("Month \(town.month): $\(town.funds)")
+    if let disaster {
+        print("\(disaster)!")
+        for mod in mods {
+            do {
+                try mod.disasterStruck(disaster)
+            } catch {
+                print("\(mod.name) went wrong: \(error)")
+            }
+        }
+    }
+}
+
+do {
+    for mod in mods {
+        memories.byMod[mod.name] = try mod.memory()
+    }
+    try memories.save()
+} catch {
+    print("The mods' memories weren't saved: \(error)")
+}

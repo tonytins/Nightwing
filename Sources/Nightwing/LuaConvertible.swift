@@ -1,8 +1,12 @@
 /// A type that scripts can give to a function of the program's, and be given.
 public protocol LuaConvertible {
-    /// Throws when the value isn't one of these. The error's description is what the script is told,
-    /// after which argument it was.
+    /// Makes one from a script's value.
+    ///
+    /// - Parameter luaValue: The value, which is `nil` for an argument that was left out.
+    /// - Throws: An error when the value isn't one of these. Its description is what the script is told,
+    ///   after which argument it was.
     init(luaValue: LuaValue) throws
+    /// The value a script is given.
     var luaValue: LuaValue { get }
 }
 

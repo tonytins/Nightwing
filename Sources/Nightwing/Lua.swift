@@ -19,6 +19,11 @@ public final class Lua {
         /// The most memory, in bytes, that everything in this Lua may take. Its libraries use some.
         public var memory: Int
 
+        /// Makes limits, which have to be above zero.
+        ///
+        /// - Parameters:
+        ///   - steps: The work one run or call may do.
+        ///   - memory: The most memory, in bytes.
         public init(steps: Int = 1_000_000, memory: Int = 8 << 20) {
             (self.steps, self.memory) = (steps, memory)
         }
@@ -36,8 +41,11 @@ public final class Lua {
     // By the id that Lua has for each. A script can keep one that's been replaced, so none is removed.
     private var functions: [([LuaValue]) throws -> LuaValue] = []
 
-    /// Throws ``LuaError/badLimits(_:)`` when a limit isn't above zero, and
-    /// ``LuaError/outOfMemory`` when the memory isn't enough for the libraries.
+    /// Makes a Lua with its libraries, ready to run a script.
+    ///
+    /// - Parameter limits: How much a script may do.
+    /// - Throws: ``LuaError/badLimits(_:)`` when a limit isn't above zero, or ``LuaError/outOfMemory``
+    ///   when the memory isn't enough for the libraries.
     public init(limits: Limits = Limits()) throws {
         guard limits.steps > 0, limits.memory > 0 else { throw LuaError.badLimits(limits) }
         guard let state = nw_open(UInt64(limits.steps), limits.memory) else { throw LuaError.outOfMemory }
@@ -60,11 +68,16 @@ public final class Lua {
 
     // MARK: Running
 
-    /// Runs a script, and throws a ``LuaError`` when it fails. Errors call it by `name`.
+    /// Runs a script, and keeps what it set up.
     ///
     /// Afterwards this can still be used, but a script that was stopped may have left its own values
     /// half changed. One run or call inside another, from the program's own functions, shares its steps,
     /// and they can go 10 deep.
+    ///
+    /// - Parameters:
+    ///   - source: The script, as text.
+    ///   - name: What errors call it, such as its file's name.
+    /// - Throws: A ``LuaError`` when the script isn't Lua, fails, or goes over a limit.
     public func run(_ source: String, name: String) throws {
         var source = source
         // Lua takes a name after "=" as it is, where it would quote any other.
@@ -78,6 +91,10 @@ public final class Lua {
     }
 
     /// Whether a script has a function by this name, such as one for something that happened.
+    ///
+    /// - Parameter name: The function's name.
+    /// - Returns: Whether ``call(_:_:)`` would find it.
+    /// - Throws: ``LuaError/badName(_:)`` when a part of the name is empty.
     public func hasFunction(_ name: String) throws -> Bool {
         try keepingAlive {
             try find(name)
@@ -85,8 +102,14 @@ public final class Lua {
         }
     }
 
-    /// Calls a script's function, and returns the first value it does. Throws
-    /// ``LuaError/noFunction(_:)`` when there's none by that name.
+    /// Calls a script's function.
+    ///
+    /// - Parameters:
+    ///   - name: The function's name.
+    ///   - arguments: What to give it.
+    /// - Returns: The first value the function returns, or `nil` when it returns none.
+    /// - Throws: ``LuaError/noFunction(_:)`` when there's none by that name, or another ``LuaError`` when
+    ///   it fails, goes over a limit, or returns something that can't be copied.
     @discardableResult
     public func call(_ name: String, _ arguments: any LuaConvertible...) throws -> LuaValue {
         let values = arguments.map(\.luaValue)
@@ -102,8 +125,11 @@ public final class Lua {
 
     // MARK: Values
 
-    /// A copy of a script's value, or `nil` when there's none. Throws ``LuaError/badValue(_:)`` when
-    /// something in it can't be copied, such as a function.
+    /// Copies a script's value.
+    ///
+    /// - Parameter name: The value's name.
+    /// - Returns: A copy, or `nil` when there's no such value.
+    /// - Throws: ``LuaError/badValue(_:)`` when something in it can't be copied, such as a function.
     public func value(of name: String) throws -> LuaValue {
         try keepingAlive {
             try find(name)
@@ -115,6 +141,12 @@ public final class Lua {
     ///
     /// To bring back what a script had saved, set it before running the script, and have the script
     /// begin with `memory = memory or {}`.
+    ///
+    /// - Parameters:
+    ///   - name: The value's name. Tables it goes through are made when they aren't there.
+    ///   - value: The value to copy.
+    /// - Throws: ``LuaError/badName(_:)`` when the name goes through something that isn't a table, or
+    ///   ``LuaError/outOfMemory`` when the copy doesn't fit.
     public func set(_ name: String, to value: LuaValue) throws {
         try keepingAlive {
             try check(name: name)
@@ -123,7 +155,12 @@ public final class Lua {
         }
     }
 
-    /// Gives scripts a copy of a value, as ``set(_:to:)-(_,LuaValue)`` does.
+    /// Gives scripts a copy of a value of the program's own type.
+    ///
+    /// - Parameters:
+    ///   - name: The value's name, as for ``set(_:to:)-(_,LuaValue)``.
+    ///   - value: The value to copy.
+    /// - Throws: The same errors as ``set(_:to:)-(_,LuaValue)``.
     public func set(_ name: String, to value: some LuaConvertible) throws {
         try set(name, to: value.luaValue)
     }
@@ -135,6 +172,11 @@ public final class Lua {
     /// Arguments are checked before it's called. One that's missing is `nil`, which only an optional
     /// takes, and any left over are ignored, as Lua does. What it throws becomes an error in the
     /// script, which can catch it. This keeps the function for good, so capture weakly what owns this.
+    ///
+    /// - Parameters:
+    ///   - name: What scripts call it.
+    ///   - function: What it does.
+    /// - Throws: ``LuaError/badName(_:)`` when the name goes through something that isn't a table.
     public func register<each Argument: LuaConvertible, Result: LuaConvertible>(
         _ name: String, _ function: @escaping (repeat each Argument) throws -> Result
     ) throws {
@@ -145,6 +187,13 @@ public final class Lua {
     }
 
     /// Gives scripts a function of the program's, which returns nothing.
+    ///
+    /// Otherwise it's the same as ``register(_:_:)-(_,(Argument)->Result)``.
+    ///
+    /// - Parameters:
+    ///   - name: What scripts call it.
+    ///   - function: What it does.
+    /// - Throws: ``LuaError/badName(_:)`` when the name goes through something that isn't a table.
     public func register<each Argument: LuaConvertible>(
         _ name: String, _ function: @escaping (repeat each Argument) throws -> Void
     ) throws {

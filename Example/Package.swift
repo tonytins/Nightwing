@@ -1,25 +1,16 @@
-// swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
-
+// swift-tools-version: 6.3
 import PackageDescription
 
 let package = Package(
-    name: "Example",
+    name: "Town",
+    platforms: [.macOS(.v15)],
+    dependencies: [
+        .package(name: "Nightwing", path: ".."),
+    ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .executableTarget(
-            name: "Example",
-            swiftSettings: [
-                .enableUpcomingFeature("ApproachableConcurrency"),
-            ],
-        ),
-        .testTarget(
-            name: "ExampleTests",
-            dependencies: ["Example"],
-            swiftSettings: [
-                .enableUpcomingFeature("ApproachableConcurrency"),
-            ],
+            name: "Town",
+            dependencies: [.product(name: "Nightwing", package: "Nightwing")]
         ),
     ]
 )

@@ -2,18 +2,25 @@
 ///
 /// It's `Codable`, so a program can save it. See ``LuaValue/encode(to:)`` for how it's written.
 public enum LuaValue: Hashable, Sendable {
+    /// Nothing, which is also what a script's missing values are.
     case `nil`
+    /// True or false.
     case boolean(Bool)
-    /// Lua keeps whole numbers apart from the rest, so `1` and `1.0` are written differently, though a
+    /// A whole number. Lua keeps these apart from the rest, so `1` and `1.0` print differently, though a
     /// script takes them as equal.
     case integer(Int)
+    /// A number with a fraction, or one that came of working with them, such as `1.0`.
     case number(Double)
+    /// Text.
     case string(String)
+    /// Values under their keys. Lua has these for lists too.
     case table([Key: LuaValue])
 
     /// What a value in a table is under. A list's are the integers from 1.
     public enum Key: Hashable, Sendable {
+        /// A place in a list, or any other whole number.
         case integer(Int)
+        /// A name.
         case string(String)
     }
 
@@ -74,6 +81,34 @@ extension LuaValue.Key: Comparable {
         case (.string(let left), .string(let right)): left < right
         case (.integer, .string): true
         case (.string, .integer): false
+        }
+    }
+}
+
+// MARK: - Printing
+
+extension LuaValue: CustomStringConvertible {
+    /// The value as a script would write it, such as `{bailouts = 1, [2] = "two"}`, for reading and not
+    /// for running.
+    public var description: String {
+        switch self {
+        case .nil: "nil"
+        case .boolean(let value): "\(value)"
+        case .integer(let value): "\(value)"
+        case .number(let value): "\(value)"
+        case .string(let value): value.debugDescription
+        case .table(let entries):
+            "{" + entries.sorted { $0.key < $1.key }.map { "\($0.key) = \($0.value)" }.joined(separator: ", ") + "}"
+        }
+    }
+}
+
+extension LuaValue.Key: CustomStringConvertible {
+    /// The key as a script would write it: `[1]`, or `bailouts`.
+    public var description: String {
+        switch self {
+        case .integer(let index): "[\(index)]"
+        case .string(let name): name
         }
     }
 }

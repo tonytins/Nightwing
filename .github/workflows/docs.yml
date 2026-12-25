@@ -1,0 +1,62 @@
+name: Documentation
+
+# Builds the documentation on every pull request, so a broken link, or code in it that no longer
+# works, fails the check. Pushes to main publish it to GitHub Pages, once the repository is public
+# and its Pages source is set to GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: swift:6.4-noble
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the snippets, the tutorials, and the example
+        run: scripts/check-docs.sh
+      - name: Build the documentation
+        run: |
+          swift package --allow-writing-to-directory ./site \
+            generate-documentation --target Nightwing \
+            --warnings-as-errors \
+            --disable-indexing \
+            --transform-for-static-hosting \
+            --hosting-base-path Nightwing \
+            --source-service github \
+            --source-service-base-url "https://github.com/${{ github.repository }}/blob/${{ github.sha }}" \
+            --checkout-path "$GITHUB_WORKSPACE" \
+            --output-path ./site
+      - name: Send the site's root to the documentation
+        run: |
+          echo '<!doctype html><meta http-equiv="refresh" content="0; url=documentation/nightwing/">' > ./site/index.html
+      - name: Upload the site
+        if: github.event_name != 'pull_request' && !github.event.repository.private
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./site
+
+  deploy:
+    if: github.event_name != 'pull_request' && !github.event.repository.private
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}documentation/nightwing/
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400">
+<rect width="960" height="400" fill="#FFFFFF"/>
+<g fill="#EEF1F7" stroke="#8792AB" stroke-width="2"><rect x="50" y="70" width="280" height="260" rx="14"/><rect x="630" y="70" width="280" height="260" rx="14"/></g>
+<g font-family="-apple-system, system-ui, Helvetica, Arial, sans-serif" fill="#1B2233" text-anchor="middle"><text x="190" y="190" font-size="28" font-weight="600">Your program</text><text x="770" y="190" font-size="28" font-weight="600">A script</text></g>
+<g font-family="-apple-system, system-ui, Helvetica, Arial, sans-serif" fill="#55607A" font-size="19" text-anchor="middle"><text x="190" y="224">Swift</text><text x="770" y="224">Lua, within its limits</text></g>
+<g stroke="#2F55C8" stroke-width="3" fill="none"><path d="M344 150H604"/><path d="M616 260H356"/></g>
+<g fill="#2F55C8"><path d="M616 150l-16 -9v18z"/><path d="M344 260l16 -9v18z"/></g>
+<g font-family="ui-monospace, Menlo, Consolas, monospace" fill="#1B2233" font-size="17" text-anchor="middle"><text x="480" y="132">on_disaster("Fire")</text><text x="480" y="242">town.set_funds(5000)</text></g>
+</svg>
