@@ -17,6 +17,9 @@ let package = Package(
             cSettings: [
                 // Lua's ISO C fallback for temporary files is tmpnam, which Linux's linker warns about.
                 .define("LUA_USE_POSIX", .when(platforms: [.macOS, .linux])),
+                // How deep calls through C may go. Lua's own 200 overflows the 512 KB stack that
+                // Swift's concurrency threads have on macOS.
+                .define("LUAI_MAXCCALLS", to: "50"),
             ]
         ),
         // The C layer that keeps Lua's errors from jumping over Swift code.

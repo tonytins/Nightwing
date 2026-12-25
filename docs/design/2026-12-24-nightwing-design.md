@@ -1,6 +1,6 @@
 # Nightwing design
 
-Status: approved by Tony Bark on 2026-12-24. Phase 1 is built.
+Status: approved by Tony Bark on 2026-12-24. Phases 1 and 2 are built.
 
 Nightwing runs Lua inside Swift programs. A program gives a script some functions, keeps the script loaded, and calls it when something happens. A script that fails, loops forever, or uses too much memory gives a Swift error, and the program goes on.
 
@@ -98,17 +98,25 @@ end
 | `print` goes to the program | A library shouldn't write to standard output |
 | `load` takes text only, and `string.dump` is left out | Malformed compiled code can crash Lua |
 | `coroutine`, `xpcall`, and `collectgarbage` left out | `xpcall`'s handler isn't counted by the step limit. The others aren't needed yet |
+| `warn` left out | It writes to standard error |
 | `setmetatable` refuses `__gc` | Its functions aren't counted either |
-| `table.insert` and `table.remove` refuse tables with `__len`, and `table.move` has a largest size | Each can loop in C almost forever |
-| Pattern matching counts toward the limit | A bad pattern can take hours, all of it in C |
+| `table.concat`, `insert`, `remove`, `sort`, and `unpack` refuse tables with `__len` | A made-up length can keep a loop in C going almost forever |
+| Table and text functions, and searches, count toward the limit by the size of what they work on | They run in C, where a bad pattern can take hours |
 
-The step limit counts work, not time, so a slow Swift function isn't covered by it.
+The step limit counts work: Lua's instructions, and the memory, text, and tables that C code goes through. Some single instructions can be slow too, such as comparing two huge strings, so steps that take over a microsecond each are charged by the processor time they took. A run of a million steps is usually some milliseconds, and about a second at the most. The program's own Swift functions aren't counted.
+
+Calls through C can go 50 deep, where Lua allows 200. Swift's concurrency threads have a 512 KB stack on macOS, and 200 overflows it, which is a crash. It limits functions called back from C, such as `gsub`'s and `pcall`'s, and how deeply a script's code can be nested, including `..` in one expression. Lua functions calling each other aren't affected.
 
 ### What was tried
 
 A throwaway C program ran Lua 5.5.1 on an Apple silicon Mac on 2026-12-24. With plain limits, five of thirteen hostile scripts ran until they were killed: `xpcall`, `__gc`, a pattern, `table.move`, and `table.insert`. With the changes above, all of them stopped, the slowest in 182 ms, as did three more written against the changes, and an ordinary script still gave the right answer.
 
-Not tried yet: Linux, Swift calling through the C layer, and real mods. The list covers the ways found so far, and isn't a proof that no others exist.
+Not tried yet: real mods. The list covers the ways found so far, and isn't a proof that no others exist.
+
+Phase 2 turned up more, all now tests:
+
+- Work on huge strings, `%b()` patterns, long plain searches, and running at the edge of the memory limit got around the step count. Comparing 3 MB strings held a run for 40 seconds, and is now stopped within about one.
+- Endless recursion through C crashed on a small stack. The deepest calls now fit in 352 KB in a debug build on an Apple silicon Mac.
 
 Counting pattern steps works by compiling Lua's `lstrlib.c`, unmodified, with one of its macros redefined. A Lua update could break that without a compiler error, so a test has to run a bad pattern and see it stopped.
 
