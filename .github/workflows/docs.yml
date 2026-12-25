@@ -1,8 +1,8 @@
 name: Documentation
 
 # Builds the documentation on every pull request, so a broken link, or code in it that no longer
-# works, fails the check. Pushes to main publish it to GitHub Pages, once the repository is public
-# and its Pages source is set to GitHub Actions.
+# works, fails the check. Pushes to main publish it to GitHub Pages, whose source has to be set to
+# GitHub Actions in the repository's settings.
 
 on:
   push:
@@ -41,13 +41,13 @@ jobs:
         run: |
           echo '<!doctype html><meta http-equiv="refresh" content="0; url=documentation/nightwing/">' > ./site/index.html
       - name: Upload the site
-        if: github.event_name != 'pull_request' && !github.event.repository.private
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./site
 
   deploy:
-    if: github.event_name != 'pull_request' && !github.event.repository.private
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
